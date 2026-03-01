@@ -37,21 +37,25 @@ class _InicioSesionPageState extends State<InicioSesionPage> {
     try {
       final success = await _authService.login(email, password);
 
-      if (success) {
-        if (mounted) {
-        final prefs = await SharedPreferences.getInstance();
-        final String? rol = prefs.getString('user_role');
+if (success) {
+  if (mounted) {
+    final prefs = await SharedPreferences.getInstance();
+    final String? rol = prefs.getString('user_role');
 
-        // LÓGICA DE REDIRECCIÓN INTELIGENTE
-        if (rol == 'admin' || rol == 'admin_general') {
-          // Si es admin, lo mandamos a la nueva pantalla de pendientes
-          context.go("/Admin_Pendientes");
-        } else {
-          // Si es cliente, a su pantalla de siempre
-          context.go("/Pedidos");
-        }
-      }
-      } else {
+    // LÓGICA DE REDIRECCIÓN MULTI-ROL
+    if (rol == 'admin' || rol == 'admin_general') {
+      context.go("/Admin_Pendientes");
+    } 
+    else if (rol == 'vendedor') {
+      // AQUÍ: Mandas al vendedor a su lista de trabajo
+      context.go("/Vendedor_Lista"); 
+    } 
+    else {
+      // Clientes y otros roles
+      context.go("/Pedidos");
+    }
+  }
+}else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Credenciales incorrectas")),

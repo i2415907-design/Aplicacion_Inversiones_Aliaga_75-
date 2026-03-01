@@ -18,6 +18,9 @@ class PedidoModel {
   String? tempDireccion;
   // Agregamos este campo para el nombre del vendedor/repartidor
   final String nombreEncargado; 
+  final String? calificacion;
+  final String? comentario;
+  final String? fotoEvidencia;
 
   PedidoModel({
     required this.idPedido,
@@ -32,6 +35,9 @@ class PedidoModel {
     this.tempReferencia,
     this.tempDireccion,
     this.nombreEncargado = 'No asignado', // Valor por defecto
+    this.calificacion ,
+    this.comentario,
+    this.fotoEvidencia,
   });
 
   factory PedidoModel.fromJson(Map<String, dynamic> json) {
@@ -60,7 +66,19 @@ class PedidoModel {
       tempReferencia: json['referencia_ped'] ?? 'Sin referencia',
       // Aquí atrapamos el nombre del usuario con rol vendedor que viene del JOIN de Laravel
       nombreEncargado: json['nombre_encargado'] ?? 'Pendiente de asignar',
+      calificacion: json['calificacion']?.toString() ?? '0',
+      comentario: json['comentario'] ?? 'Sin comentarios del cliente',
+      fotoEvidencia: json['foto_evidencia'] ?? '',
     );
   }
-  toJson() {}
+  toJson() {
+    return {
+      'id_pedido': idPedido,
+      'calificacion': calificacion,
+      'comentario': comentario,
+      'foto_evidencia': fotoEvidencia,
+    };
+  }
+
+  
 }

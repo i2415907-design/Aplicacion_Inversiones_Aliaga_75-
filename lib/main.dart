@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rutasinversionesaliaga/models/pedido_model.dart';
+import 'package:rutasinversionesaliaga/screens/notificaciones_vendedor.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // <--- IMPORTANTE
 import 'package:rutasinversionesaliaga/screens/Inicio_sesion.dart';
 import 'package:rutasinversionesaliaga/screens/mis_pedidos_cliente.dart';
@@ -15,6 +17,11 @@ import 'package:rutasinversionesaliaga/screens/pedidos_camino_admin.dart';
 import 'package:rutasinversionesaliaga/screens/pedidos_finalizados_admin.dart';
 import 'package:rutasinversionesaliaga/screens/perfil_admin.dart';
 import 'package:rutasinversionesaliaga/screens/notificaciones_admin.dart';
+import 'package:rutasinversionesaliaga/screens/pedidos_vendedor.dart';
+import 'package:rutasinversionesaliaga/screens/mapa_entrega_vendedor.dart';
+import 'package:rutasinversionesaliaga/screens/evidencia_entrega_vendedor.dart';
+import 'package:rutasinversionesaliaga/screens/entregados_vendedor.dart';
+import 'package:rutasinversionesaliaga/screens/perfil_vendedor.dart';
 void main() {
   runApp(const MyApp());
 }
@@ -52,6 +59,7 @@ final String? storedRole = prefs.getString('user_role');
   @override
   Widget build(BuildContext context) {
     bool isAdmin = (_userRole == 'admin' || _userRole == 'admin_general');
+    bool isWorker = (_userRole == 'trabajador' || _userRole == 'vendedor');
 
     return Scaffold(
       backgroundColor: const Color(0xFF1A1A2E),
@@ -74,23 +82,40 @@ final String? storedRole = prefs.getString('user_role');
             side: BorderSide(color: Colors.white.withOpacity(0.1)),
           ),
           onSelected: (route) => context.go(route),
-          itemBuilder: (context) => isAdmin 
-            ? [ // OPCIONES PARA ADMIN
-                _buildPopupItem('/Admin_Pendientes', Icons.pending_actions, 'Pendientes'),
-                _buildPopupItem('/Admin_Camino', Icons.local_shipping_outlined, 'En Camino'),
-                _buildPopupItem('/Admin_Finalizados', Icons.check_circle_outline, 'Finalizados'),
-              ]
-            : [ // OPCIONES PARA CLIENTE
-                _buildPopupItem('/Pedidos', Icons.inventory_2_outlined, 'Mis Pedidos'),
-                _buildPopupItem('/Pedido_cliente', Icons.near_me_outlined, 'Seguimiento'),
-                _buildPopupItem('/Recibidos', Icons.archive_outlined, 'Recibidos'),
-              ],
+itemBuilder: (context) {
+    if (isAdmin) {
+      return [
+        _buildPopupItem('/Admin_Pendientes', Icons.pending_actions, 'Pendientes'),
+        _buildPopupItem('/Admin_Camino', Icons.local_shipping_outlined, 'En Camino'),
+        _buildPopupItem('/Admin_Finalizados', Icons.check_circle_outline, 'Finalizados'),
+      ];
+    } else if (isWorker) {
+      return [
+        _buildPopupItem('/Vendedor_Lista', Icons.list_alt_rounded, 'Lista de Pedidos'),
+        _buildPopupItem('/Vendedor_Entregados', Icons.task_alt_rounded, 'Entregados'),
+      ];
+    } else {
+      return [
+        _buildPopupItem('/Pedidos', Icons.inventory_2_outlined, 'Mis Pedidos'),
+        _buildPopupItem('/Pedido_cliente', Icons.near_me_outlined, 'Seguimiento'),
+        _buildPopupItem('/Recibidos', Icons.archive_outlined, 'Recibidos'),
+      ];
+    }
+  },
         ),
 
-        title: GestureDetector(
-          onTap: () => context.go(isAdmin ? '/Admin_Pendientes' : '/Pedidos'),
-          child: Image.asset('assets/images/solologo.png', height: 35),
-        ),
+title: GestureDetector(
+  onTap: () {
+    if (isAdmin) {
+      context.go('/Admin_Pendientes');
+    } else if (isWorker) {
+      context.go('/Vendedor_Lista'); // <--- Esto es lo que faltaba
+    } else {
+      context.go('/Pedidos');
+    }
+  },
+  child: Image.asset('assets/images/solologo.png', height: 35),
+),
 
         actions: [
           PopupMenuButton<String>(
@@ -110,12 +135,26 @@ final String? storedRole = prefs.getString('user_role');
                 context.go(route);
               }
             },
-            itemBuilder: (context) => [
-              _buildPopupItem(isAdmin ? '/Admin_Perfil' : '/Perfil', Icons.person_outline, 'Mi Perfil'),
-              _buildPopupItem(isAdmin ? '/Admin_Notificaciones' : '/Notificaciones', Icons.notifications_none_outlined, 'Notificaciones'),
-              const PopupMenuDivider(height: 1),
-              _buildPopupItem('/salir', Icons.logout_rounded, 'Cerrar Sesión', isDestructive: true),
-            ],
+itemBuilder: (context) {
+      // Definimos las rutas dinámicamente según el rol
+      String perfilRoute = '/Perfil';
+      String notiRoute = '/Notificaciones';
+
+      if (isAdmin) {
+        perfilRoute = '/Admin_Perfil';
+        notiRoute = '/Admin_Notificaciones';
+      } else if (isWorker) {
+        perfilRoute = '/Vendedor_Perfil';
+        notiRoute = '/Vendedor_Notificaciones'; // <--- Aquí la corrección para el trabajador
+      }
+
+      return [
+        _buildPopupItem(perfilRoute, Icons.person_outline, 'Mi Perfil'),
+        _buildPopupItem(notiRoute, Icons.notifications_none_outlined, 'Notificaciones'),
+        const PopupMenuDivider(height: 1),
+        _buildPopupItem('/salir', Icons.logout_rounded, 'Cerrar Sesión', isDestructive: true),
+      ];
+    },
           ),
           const SizedBox(width: 10),
         ],
@@ -163,6 +202,14 @@ final GoRouter _router = GoRouter(
         GoRoute(path: '/Admin_Finalizados', builder: (context, state) => const AdminFinalizadosPage()),
         GoRoute(path: '/Admin_Perfil', builder: (context, state) => const PerfilAdminPage()),
         GoRoute(path: '/Admin_Notificaciones', builder: (context, state) => const NotificacionesAdminPage()),
+      
+        // En main.dart añadir estas rutas dentro del ShellRoute
+        GoRoute(path: '/Vendedor_Lista', builder: (context, state) => const ListaPedidosVendedorPage()),
+        GoRoute(path: '/Vendedor_Mapa', builder: (context, state) => MapaEnvioVendedorPage(pedido: state.extra as PedidoModel)),
+        GoRoute(path: '/Vendedor_Fotografia', builder: (context, state) => FotografiaPedidoVendedorPage(pedido: state.extra as PedidoModel)),
+        GoRoute(path: '/Vendedor_Entregados', builder: (context, state) => const PedidosEntregadosVendedorPage()),
+        GoRoute(path: '/Vendedor_Perfil', builder: (context, state) => const PerfilVendedorPage()),
+        GoRoute(path: '/Vendedor_Notificaciones', builder: (context, state) => const NotificacionesVendedorPage()),
       ],
     ),
   ],
